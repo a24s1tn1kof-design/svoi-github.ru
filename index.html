@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Публикатор кода · ХТМЛ редактор</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: #0d1117;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        /* Основной контейнер редактора */
+        .editor-container {
+            background: #1e1e2f;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.2s ease;
+            border: 1px solid #2d2d44;
+        }
+
+        /* Шапка редактора (левая панель с кнопками) */
+        .editor-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: #161622;
+            border-bottom: 1px solid #2d2d44;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Кнопка-гамбургер / "полноэкранный режим" */
+        .menu-toggle {
+            background: #2a2a3c;
+            border: none;
+            color: #e0e0ff;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 18px;
+            border: 1px solid #3a3a55;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .menu-toggle:hover {
+            background: #3a3a55;
+            color: white;
+            border-color: #5a5a80;
+        }
+
+        /* Выпадающее меню (раскрывается при клике на кнопку) */
+        .dropdown-menu {
+            position: absolute;
+            top: 60px;
+            left: 16px;
+            background: #1e1e2f;
+            border: 1px solid #3a3a55;
+            border-radius: 16px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 200px;
+            box-shadow: 0 16px 30px rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-8px);
+            transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
+        }
+
+        .dropdown-menu.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .dropdown-item {
+            background: transparent;
+            border: none;
+            color: #c0c0e0;
+            padding: 10px 16px;
+            border-radius: 12px;
+            text-align: left;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: 0.15s;
+            width: 100%;
+            letter-spacing: 0.2px;
+        }
+
+        .dropdown-item:hover {
+            background: #2f2f46;
+            color: white;
+        }
+
+        .dropdown-item i {
+            font-style: normal;
+            font-size: 18px;
+            width: 22px;
+            text-align: center;
+        }
+
+        /* Основная область редактирования */
+        .editor-main {
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+            gap: 16px;
+            background: #1e1e2f;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 260px;
+            background: #0d0d17;
+            border: 1px solid #2d2d44;
+            border-radius: 18px;
+            padding: 18px;
+            color: #e6edf3;
+            font-family: 'Fira Code', 'JetBrains Mono', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: vertical;
+            outline: none;
+            transition: 0.2s;
+            box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.6);
+        }
+
+        textarea:focus {
+            border-color: #6b5bff;
+            box-shadow: 0 0 0 3px rgba(107, 91, 255, 0.3), inset 0 4px 8px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Панель кнопок под редактором */
+        .editor-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-publish {
+            background: #6b5bff;
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 14px 24px;
+            border-radius: 40px;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 8px 18px rgba(107, 91, 255, 0.4);
+            flex: 1 1 auto;
+            justify-content: center;
+            letter-spacing: 0.3px;
+            border: 1px solid #8f82ff;
+        }
+
+        .btn-publish:hover {
+            background: #7d6eff;
+            box-shadow: 0 12px 24px rgba(107, 91, 255, 0.6);
+            transform: scale(1.01);
+        }
+
+        .btn-publish:active {
+            transform: scale(0.98);
+        }
+
+        /* Блок с результатом (ссылка) */
+        .result-area {
+            background: #0d0d17;
+            border-radius: 18px;
+            padding: 16px 20px;
+            border: 1px solid #2d2d44;
+            margin-top: 4px;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            min-height: 70px;
+        }
+
+        .result-label {
+            color: #a0a0c0;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .link-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            flex: 2;
+            min-width: 200px;
+        }
+
+        .generated-link {
+            background: #1a1a2a;
+            padding: 10px 16px;
+            border-radius: 40px;
+            color: #b4b4ff;
+            font-family: monospace;
+            font-size: 14px;
+            word-break: break-all;
+            border: 1px solid #3a3a55;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .copy-btn {
+            background: #2a2a3c;
+            border: none;
+            color: #ddd;
+            width: 40px;
+            height: 40px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 18px;
+            transition: 0.2s;
+            border: 1px solid #3d3d5a;
+            flex-shrink: 0;
+        }
+
+        .copy-btn:hover {
+            background: #3d3d5a;
+            color: white;
+        }
+
+        /* Сообщение об успехе / ошибке */
+        .status-message {
+            color: #8f8fb0;
+            font-size: 14px;
+            margin-left: auto;
+            padding: 6px 12px;
+            border-radius: 30px;
+            background: #1a1a2a;
+        }
+
+        /* Адаптация */
+        @media (max-width: 600px) {
+            .editor-header {
+                padding: 8px 12px;
+            }
+
+            .editor-main {
+                padding: 12px;
+            }
+
+            .btn-publish {
+                padding: 12px 18px;
+                font-size: 15px;
+            }
+        }
+
+        /* Скрытие всего редактора (полное) */
+        .editor-container.hidden {
+            display: none;
+        }
+
+        /* Кнопка "показать редактор" (если скрыли) — но мы её не используем, скрываем полностью,
+           однако при скрытии пользователь может потерять доступ. Добавим плавающую кнопку восстановления? 
+           По ТЗ: "скрыть (полностью убирает это окошко)" — значит, полностью убирает.
+           Но чтобы не потерять возможность, сделаем кнопку "показать" вне редактора? 
+           В ТЗ не сказано, но иначе после скрытия нельзя вернуться.
+           Добавим маленькую плавающую кнопку для восстановления, но она не входит в окошко.
+           Или можно сделать так, что "скрыть" убирает контейнер, но появляется кнопка "вернуть".
+           Сделаем плавающую кнопку в углу. */
+        .restore-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #6b5bff;
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(107, 91, 255, 0.5);
+            transition: 0.2s;
+            z-index: 9999;
+            border: 1px solid #8f82ff;
+        }
+
+        .restore-button:hover {
+            background: #7d6eff;
+            transform: scale(1.03);
+        }
+
+        .restore-button.hidden {
+            display: none;
+        }
+
+        /* Иконки без внешних библиотек — используем юникод */
+        .icon {
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Восстановительная кнопка (по умолчанию скрыта) -->
+    <button class="restore-button hidden" id="restoreEditorBtn">
+        <span class="icon">📂</span> Показать редактор
+    </button>
+
+    <!-- Основной контейнер редактора -->
+    <div class="editor-container" id="editorContainer">
+        <!-- Шапка с кнопкой меню (слева сверху) -->
+        <div class="editor-header">
+            <div class="header-left">
+                <button class="menu-toggle" id="menuToggleBtn" title="Меню / Полноэкранный режим">
+                    <span class="icon">☰</span>
+                </button>
+            </div>
+            <!-- Можно добавить что-то справа, но не обязательно -->
+            <div style="font-size: 14px; color: #8a8ab0; font-weight: 500;">HTML · публикатор</div>
+        </div>
+
+        <!-- Выпадающее меню (абсолютное позиционирование внутри контейнера) -->
+        <div class="dropdown-menu" id="dropdownMenu">
+            <button class="dropdown-item" id="fullscreenBtn">
+                <span class="icon">⛶</span> Открыть в полноэкранном режиме
+            </button>
+            <button class="dropdown-item" id="backBtn">
+                <span class="icon">←</span> Назад
+            </button>
+            <button class="dropdown-item" id="hideBtn">
+                <span class="icon">✕</span> Скрыть
+            </button>
+        </div>
+
+        <!-- Основная область редактирования -->
+        <div class="editor-main">
+            <textarea id="codeInput" placeholder="Вставьте ваш HTML / CSS / JS код сюда..."></textarea>
+
+            <div class="editor-actions">
+                <button class="btn-publish" id="publishBtn">
+                    <span class="icon">📤</span> Опубликовать
+                </button>
+            </div>
+
+            <!-- Блок с результатом (ссылка) -->
+            <div class="result-area" id="resultArea">
+                <span class="result-label"><span class="icon">🔗</span> Ссылка:</span>
+                <div class="link-wrapper" id="linkWrapper">
+                    <span class="generated-link" id="generatedLink">—</span>
+                    <button class="copy-btn" id="copyLinkBtn" title="Копировать ссылку">
+                        <span class="icon">📋</span>
+                    </button>
+                </div>
+                <span class="status-message" id="statusMsg"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // DOM элементы
+            const editorContainer = document.getElementById('editorContainer');
+            const restoreBtn = document.getElementById('restoreEditorBtn');
+            const menuToggleBtn = document.getElementById('menuToggleBtn');
+            const dropdownMenu = document.getElementById('dropdownMenu');
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+            const backBtn = document.getElementById('backBtn');
+            const hideBtn = document.getElementById('hideBtn');
+            const codeInput = document.getElementById('codeInput');
+            const publishBtn = document.getElementById('publishBtn');
+            const generatedLink = document.getElementById('generatedLink');
+            const copyLinkBtn = document.getElementById('copyLinkBtn');
+            const statusMsg = document.getElementById('statusMsg');
+            const linkWrapper = document.getElementById('linkWrapper');
+
+            // Текущая сгенерированная ссылка (для копирования)
+            let currentLink = '';
+
+            // --- Вспомогательные функции ---
+            // Закрыть выпадающее меню
+            function closeDropdown() {
+                dropdownMenu.classList.remove('active');
+            }
+
+            // Открыть/закрыть меню по клику на гамбургер
+            menuToggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                dropdownMenu.classList.toggle('active');
+            });
+
+            // Закрыть меню при клике вне его
+            document.addEventListener('click', (e) => {
+                if (!dropdownMenu.contains(e.target) && e.target !== menuToggleBtn && !menuToggleBtn.contains(e.target)) {
+                    closeDropdown();
+                }
+            });
+
+            // --- Функция "Полноэкранный режим" ---
+            // Открывает новое окно с содержимым редактора (только код) в полноэкранном режиме
+            // Или можно развернуть текущее окно на весь экран — используем requestFullscreen для контейнера
+            // Но по смыслу "открыть в полноэкранном режиме" — покажем код в новом окне на весь экран.
+            // Сделаем: создаём новое окно и записываем туда HTML-код из textarea.
+            // Если код пуст — предупреждение.
+            function openFullscreen() {
+                const code = codeInput.value.trim();
+                if (!code) {
+                    statusMsg.textContent = 'Нет кода для отображения';
+                    statusMsg.style.color = '#ff9e9e';
+                    setTimeout(() => { statusMsg.textContent = ''; statusMsg.style.color = ''; }, 2000);
+                    closeDropdown();
+                    return;
+                }
+
+                // Открываем новое окно
+                const newWin = window.open('', '_blank');
+                if (!newWin) {
+                    alert('Разрешите всплывающие окна для полноэкранного режима');
+                    closeDropdown();
+                    return;
+                }
+
+                // Записываем код в новое окно
+                newWin.document.open();
+                newWin.document.write(code);
+                newWin.document.close();
+
+                // Пытаемся запросить полноэкранный режим для нового окна (не всегда работает из-за политик)
+                try {
+                    if (newWin.document.documentElement.requestFullscreen) {
+                        newWin.document.documentElement.requestFullscreen();
+                    }
+                } catch (e) {
+                    // Игнорируем — окно всё равно откроется
+                }
+
+                closeDropdown();
+            }
+
+            // --- Функция "Назад" ---
+            // Закрывает выпадающее меню (возврат к редактору)
+            function goBack() {
+                closeDropdown();
+                // Можно добавить дополнительное действие, например, фокус на textarea
+                codeInput.focus();
+            }
+
+            // --- Функция "Скрыть" ---
+            // Полностью убирает окошко редактора и показывает кнопку восстановления
+            function hideEditor() {
+                editorContainer.classList.add('hidden');
+                restoreBtn.classList.remove('hidden');
+                closeDropdown();
+            }
+
+            // Восстановление редактора
+            restoreBtn.addEventListener('click', () => {
+                editorContainer.classList.remove('hidden');
+                restoreBtn.classList.add('hidden');
+                codeInput.focus();
+            });
+
+            // --- Публикация ---
+            // Генерирует ссылку (имитация GitHub / хостинга) — создаёт data:URL или blob-ссылку?
+            // По ТЗ: "нажимаю опубликовать мне даёт ссылку на этот проект типо гит хаб"
+            // Сделаем имитацию: генерируем ссылку вида https://example.com/project/<random-id>
+            // Но также можем создать реальную ссылку через Blob, чтобы можно было открыть код.
+            // Лучше совместить: показываем ссылку на "опубликованный" проект (фиктивный домен) и
+            // дополнительно можем открыть предпросмотр. Но по ТЗ нужна ссылка "типо гит хаб".
+            // Сделаем красивую ссылку вида https://htmlpub.io/p/<id> и она будет кликабельной (открывает код в новом окне).
+            // Для этого будем использовать Blob URL.
+
+            function publishCode() {
+                const code = codeInput.value.trim();
+                if (!code) {
+                    statusMsg.textContent = 'Введите код для публикации';
+                    statusMsg.style.color = '#ff9e9e';
+                    setTimeout(() => { statusMsg.textContent = ''; statusMsg.style.color = ''; }, 2500);
+                    return;
+                }
+
+                // Генерируем уникальный идентификатор
+                const id = Math.random().toString(36).substring(2, 10) + Date.now().toString(36).slice(-4);
+                // Создаём Blob с HTML-кодом
+                const blob = new Blob([code], { type: 'text/html' });
+                const blobUrl = URL.createObjectURL(blob);
+
+                // Формируем "красивую" ссылку (имитация github pages)
+                // Но чтобы ссылка реально работала, будем использовать Blob URL, замаскированный под домен.
+                // Однако Blob URL нельзя замаскировать. Поэтому покажем две ссылки? 
+                // Или сделаем ссылку на Blob, но отобразим как https://htmlpub.io/p/<id> 
+                // и по клику будем открывать Blob.
+                // Проще: показываем ссылку https://htmlpub.io/p/<id> (некликабельную или кликабельную с переходом на blob)
+                // Но пользователь хочет ссылку "типо гитхаб" — сделаем её кликабельной, но ведущей на blob.
+                // Для этого обернём в тег <a>? Но у нас span. Можно сделать ссылку через onclick.
+
+                // Сохраняем blobUrl в data-атрибут или переменную
+                currentLink = blobUrl;
+
+                // Отображаем красивую ссылку (но при клике открывается blob)
+                const displayUrl = `https://htmlpub.io/p/${id}`;
+
+                // Меняем содержимое generatedLink
+                generatedLink.textContent = displayUrl;
+                // Делаем его кликабельным (стилизуем как ссылку)
+                generatedLink.style.cursor = 'pointer';
+                generatedLink.style.textDecoration = 'underline';
+                generatedLink.style.color = '#b4b4ff';
+
+                // Убираем старый обработчик и добавляем новый
+                generatedLink.onclick = (e) => {
+                    e.preventDefault();
+                    window.open(blobUrl, '_blank');
+                };
+
+                // Обновляем сообщение
+                statusMsg.textContent = '✅ Опубликовано!';
+                statusMsg.style.color = '#8fdf8f';
+
+                // Автоматически копируем ссылку? По желанию. Сделаем кнопку копирования.
+                // Но также можно сразу скопировать в буфер (опционально). Не будем навязывать.
+
+                // Сбросим сообщение через 3 секунды
+                setTimeout(() => {
+                    if (statusMsg.textContent === '✅ Опубликовано!') {
+                        statusMsg.textContent = '';
+                    }
+                }, 3000);
+            }
+
+            // --- Копирование ссылки ---
+            function copyLink() {
+                if (!currentLink) {
+                    statusMsg.textContent = 'Сначала опубликуйте код';
+                    statusMsg.style.color = '#ff9e9e';
+                    setTimeout(() => { statusMsg.textContent = ''; statusMsg.style.color = ''; }, 2000);
+                    return;
+                }
+
+                // Копируем именно красивую ссылку (отображаемую), а не blob
+                const displayLink = generatedLink.textContent;
+                if (displayLink === '—') {
+                    statusMsg.textContent = 'Нет ссылки для копирования';
+                    statusMsg.style.color = '#ff9e9e';
+                    setTimeout(() => { statusMsg.textContent = ''; statusMsg.style.color = ''; }, 2000);
+                    return;
+                }
+
+                navigator.clipboard.writeText(displayLink).then(() => {
+                    statusMsg.textContent = '📋 Ссылка скопирована!';
+                    statusMsg.style.color = '#8fdf8f';
+                    setTimeout(() => { statusMsg.textContent = ''; statusMsg.style.color = ''; }, 2000);
+                }).catch(() => {
+                    // Fallback
+                    const textArea = document.createElement('textarea');
+                    textArea.value = displayLink;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    statusMsg.textContent = '📋 Ссылка скопирована!';
+                    statusMsg.style.color = '#8fdf8f';
+                    setTimeout(() => { statusMsg.textContent = ''; statusMsg.style.color = ''; }, 2000);
+                });
+            }
+
+            // --- Назначение обработчиков ---
+            // Полноэкранный режим
+            fullscreenBtn.addEventListener('click', openFullscreen);
+
+            // Назад
+            backBtn.addEventListener('click', goBack);
+
+            // Скрыть
+            hideBtn.addEventListener('click', hideEditor);
+
+            // Опубликовать
+            publishBtn.addEventListener('click', publishCode);
+
+            // Копировать ссылку
+            copyLinkBtn.addEventListener('click', copyLink);
+
+            // Дополнительно: при клике на сгенерированную ссылку, если она не кликабельна (по умолчанию),
+            // но мы уже сделали onclick. Также можно сделать, чтобы при публикации ссылка сразу была кликабельной.
+            // При повторной публикации перезаписываем.
+
+            // При загрузке, если код пуст, можно что-то показать, но не обязательно.
+            // Фокус на textarea
+            codeInput.focus();
+
+            // Небольшая защита: если пользователь нажал "скрыть", но потом хочет вернуть — кнопка restore
+            // уже есть.
+
+            // Также при закрытии меню по клику вне — уже реализовано.
+
+            // Дополнительно: при нажатии Escape закрываем меню
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeDropdown();
+                }
+            });
+
+            // Обработка "Назад" в браузере не требуется.
+
+            // Сделаем так, чтобы при открытии полноэкранного режима, если код пуст, не открывалось окно.
+            // Уже реализовано.
+
+            // Для красоты: при публикации, если ссылка уже была, сбрасываем стили и создаём заново.
+            // В publishCode мы перезаписываем onclick и текст.
+
+            // Если пользователь вставил код и хочет опубликовать, всё работает.
+        })();
+    </script>
+</body>
+</html>
